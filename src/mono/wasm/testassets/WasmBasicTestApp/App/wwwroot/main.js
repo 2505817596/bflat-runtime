@@ -95,6 +95,12 @@ switch (testCase) {
             }
         });
         break;
+    case "AssetIntegrity":
+        dotnet.withResourceLoader((type, name, defaultUri, integrity, behavior) => {
+            testOutput(`Asset '${name}' has integrity '${integrity}'`);
+            return defaultUri;
+        });
+        break;
     case "OutErrOverrideWorks":
         dotnet.withModuleConfig({
             out: (message) => {
@@ -223,11 +229,16 @@ try {
         case "LibraryInitializerTest":
             exit(0);
             break;
+        case "ZipArchiveInteropTest":
+            exports.ZipArchiveInteropTest.Run();
+            exit(0);
+            break;
         case "AppSettingsTest":
             exports.AppSettingsTest.Run();
             exit(0);
             break;
         case "DownloadResourceProgressTest":
+        case "AssetIntegrity":
             exit(0);
             break;
         case "OutErrOverrideWorks":

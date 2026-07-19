@@ -639,7 +639,7 @@ void EEStartupHelper()
 
         IfFailGo(EEConfig::Setup());
 
-
+        g_EnableFastHeapDumps = CLRConfig::GetConfigValue(CLRConfig::EXTERNAL_EnableFastHeapDumps);
 #ifdef HOST_WINDOWS
         InitializeCrashDump();
 
@@ -715,6 +715,10 @@ void EEStartupHelper()
         }
 #endif
 
+#ifdef FEATURE_PERFMAP
+        PerfMap::Initialize();
+#endif
+
 #ifdef FEATURE_PERFTRACING
         DiagnosticServerAdapter::Initialize();
         DiagnosticServerAdapter::PauseForDiagnosticsMonitor();
@@ -740,7 +744,6 @@ void EEStartupHelper()
 #endif
 
 #ifdef FEATURE_PERFMAP
-        PerfMap::Initialize();
         InitThreadManagerPerfMapData();
 #endif
 
@@ -828,6 +831,10 @@ void EEStartupHelper()
         COMDelegate::Init();
 
         ExecutionManager::Init();
+
+#ifdef FEATURE_PERFMAP
+        PerfMap::SignalDependenciesReady();
+#endif
 
         JitHost::Init();
 
@@ -1702,7 +1709,17 @@ static void OsAttachThread(void* thread)
 
     if (t_flsState == FLS_STATE_INVOKED)
     {
-        _ASSERTE_ALL_BUILDS(!"Attempt to execute managed code after the .NET runtime thread state has been destroyed.");
+        // Managed C++ may run managed code in DllMain (e.g. during DLL_PROCESS_DETACH to run global destructors). This is
+        // not supported and unreliable. Historically, it happened to work most of the time. For backward compatibility,
+        // suppress this assert in release builds if we have encountered any mixed mode binaries.
+        if (Module::HasAnyIJWBeenLoaded())
+        {
+            _ASSERTE(!"Attempt to execute managed code after the .NET runtime thread state has been destroyed.");
+        }
+        else
+        {
+            _ASSERTE_ALL_BUILDS(!"Attempt to execute managed code after the .NET runtime thread state has been destroyed.");
+        }
     }
 
     t_flsState = FLS_STATE_ARMED;
@@ -2206,4 +2223,3 @@ void ContractRegressionCheck()
 }
 
 #endif // ENABLE_CONTRACTS_IMPL
-

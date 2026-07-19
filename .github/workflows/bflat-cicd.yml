@@ -1,5 +1,9 @@
 name: CI
 
+permissions:
+  contents: write
+  packages: write
+
 on:
   pull_request:
     branches: [ bflat-main, bflat-release/7.0, bflat-release/8.0, bflat-release/10.0 ]
@@ -48,7 +52,7 @@ jobs:
     name: Build and test ${{ matrix.os }} ${{ matrix.arch }}
     container: ${{ matrix.container }}
     steps:
-      - uses: actions/checkout@v1
+      - uses: actions/checkout@v4
 
       - name: Build the product (Linux)
         env:
@@ -170,10 +174,10 @@ jobs:
     needs: build_and_test
     runs-on: ubuntu-latest
     name: Publish release and NuGet
-    if: ${{ github.event.inputs.version != '' && github.actor == 'MichalStrehovsky' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.version != '' }}
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
       
       - name: Create tag
         run: |
