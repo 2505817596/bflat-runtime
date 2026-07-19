@@ -147,6 +147,7 @@ extern "C"
     
     //NOTE: TLS array..
     _CRTALLOC(".rdata$T")
+#ifdef _WIN64
         extern const IMAGE_TLS_DIRECTORY64 _tls_used =
     {
         (ULONGLONG)  &_tls_start,
@@ -156,6 +157,17 @@ extern "C"
         (ULONG)0, 
         (LONG)0
     };
+#else
+        extern const IMAGE_TLS_DIRECTORY32 _tls_used =
+    {
+        (DWORD)(ULONG_PTR)&_tls_start,
+        (DWORD)(ULONG_PTR)&_tls_end,
+        (DWORD)(ULONG_PTR)&_tls_index,
+        (DWORD)(ULONG_PTR)(&__xl_a + 1),
+        (DWORD)0,
+        (DWORD)0
+    };
+#endif
 }
 
 extern "C"
@@ -200,7 +212,12 @@ static int __cdecl _crt_thread_init()
     return 0;
 }
 
-#pragma comment(linker, "/include:__scrt_initialize_tss_var")
+#ifdef _M_IX86
+#define SHCRT_LINKER_SYMBOL_PREFIX "_"
+#else
+#define SHCRT_LINKER_SYMBOL_PREFIX ""
+#endif
+#pragma comment(linker, "/include:" SHCRT_LINKER_SYMBOL_PREFIX "__scrt_initialize_tss_var")
 extern "C" _CRTALLOC(".CRT$XIC") _PIFV __scrt_initialize_tss_var = _crt_thread_init;
 static _CRTALLOC(".CRT$XDA") _PVFV __xd_a = nullptr;
 static _CRTALLOC(".CRT$XDZ") _PVFV __xd_z = nullptr;

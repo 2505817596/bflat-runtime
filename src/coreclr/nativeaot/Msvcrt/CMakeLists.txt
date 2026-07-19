@@ -1,9 +1,21 @@
 project(msvcrt)
 
-if (CLR_CMAKE_HOST_ARCH_ARM64)
+# The import libraries must use the *target* architecture.  NativeAOT builds
+# x86 on an x64 host, so selecting by host architecture produces x64 import
+# libraries in the win-x86 SDK.
+if (CLR_CMAKE_TARGET_ARCH_ARM64)
   set(LIB_MACHINE_FLAG arm64)
-else()
+  set(MATH_DEF_ARCH arm64)
+elseif (CLR_CMAKE_TARGET_ARCH_I386)
+  set(LIB_MACHINE_FLAG x86)
+  # The x64 definition set contains the x86 CRT exports. lib.exe applies the
+  # required x86 name decoration while producing the import library.
+  set(MATH_DEF_ARCH x64)
+elseif (CLR_CMAKE_TARGET_ARCH_AMD64)
   set(LIB_MACHINE_FLAG x64)
+  set(MATH_DEF_ARCH x64)
+else()
+  message(FATAL_ERROR "Unsupported Windows NativeAOT target architecture")
 endif()
 
 add_custom_command(
@@ -151,8 +163,8 @@ install (FILES ${CMAKE_CURRENT_BINARY_DIR}/api-ms-win-crt-utility-l1-1-0.lib DES
 
 add_custom_command(
   OUTPUT api-ms-win-crt-math-l1-1-0.lib
-  COMMAND lib.exe /machine:${LIB_MACHINE_FLAG} /def:${CMAKE_CURRENT_SOURCE_DIR}/${LIB_MACHINE_FLAG}/api-ms-win-crt-math-l1-1-0.def /out:api-ms-win-crt-math-l1-1-0.lib
-  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${LIB_MACHINE_FLAG}/api-ms-win-crt-math-l1-1-0.def
+  COMMAND lib.exe /machine:${LIB_MACHINE_FLAG} /def:${CMAKE_CURRENT_SOURCE_DIR}/${MATH_DEF_ARCH}/api-ms-win-crt-math-l1-1-0.def /out:api-ms-win-crt-math-l1-1-0.lib
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${MATH_DEF_ARCH}/api-ms-win-crt-math-l1-1-0.def
   VERBATIM)
 add_custom_target(mathlib ALL
     DEPENDS api-ms-win-crt-math-l1-1-0.lib
