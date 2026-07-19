@@ -19,6 +19,17 @@ else()
 endif()
 
 add_custom_command(
+  OUTPUT combase.lib
+  COMMAND lib.exe /machine:${LIB_MACHINE_FLAG} /def:${CMAKE_CURRENT_SOURCE_DIR}/combase.def /out:combase.lib
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/combase.def
+  VERBATIM)
+add_custom_target(combaselib ALL
+    DEPENDS combase.lib
+    VERBATIM)
+add_dependencies(nativeaot combaselib)
+install (FILES ${CMAKE_CURRENT_BINARY_DIR}/combase.lib DESTINATION aotsdk COMPONENT nativeaot)
+
+add_custom_command(
   OUTPUT api-ms-win-crt-conio-l1-1-0.lib
   COMMAND lib.exe /machine:${LIB_MACHINE_FLAG} /def:${CMAKE_CURRENT_SOURCE_DIR}/api-ms-win-crt-conio-l1-1-0.def /out:api-ms-win-crt-conio-l1-1-0.lib
   DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/api-ms-win-crt-conio-l1-1-0.def
